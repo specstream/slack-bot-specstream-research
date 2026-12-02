@@ -1,0 +1,28 @@
+display_information:
+  name: SpecStream
+  description: Answers from the live web with sources, any page as text, and ready datasets
+  background_color: "#1b1b1b"
+features:
+  bot_user:
+    display_name: SpecStream
+    always_online: true
+  slash_commands:
+    - command: /specstream
+      description: Ask the live web, read a page or open a dataset
+      usage_hint: "your question | read <url> | list <words or /data/path>"
+      should_escape: false
+oauth_config:
+  scopes:
+    bot:
+      - commands
+      - app_mentions:read
+      - chat:write
+settings:
+  event_subscriptions:
+    bot_events:
+      - app_mention
+  interactivity:
+    is_enabled: false
+  org_deploy_enabled: false
+  socket_mode_enabled: true
+  token_rotation_enabled: false
