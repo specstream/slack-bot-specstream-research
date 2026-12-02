@@ -49,8 +49,9 @@ def context(text: str) -> dict:
     return {"type": "context", "elements": [{"type": "mrkdwn", "text": cut(text, SECTION_LIMIT)}]}
 
 
-def message(blocks: list[dict], fallback: str) -> dict:
-    return {"blocks": blocks[:50], "text": cut(fallback, 3000)}
+def message(blocks: list[dict], fallback: str, private: bool = False) -> dict:
+    """A reply. private marks help and errors, which only the person who asked should see."""
+    return {"blocks": blocks[:50], "text": cut(fallback, 3000), "private": private}
 
 
 def failure(error: ss.SpecStreamError) -> dict:
@@ -60,7 +61,7 @@ def failure(error: ss.SpecStreamError) -> dict:
         text = "Too many requests at once. Try again in a minute."
     else:
         text = error.message
-    return message([section(f":warning: {escape(text)}")], text)
+    return message([section(f":warning: {escape(text)}")], text, private=True)
 
 
 def search(question: str) -> dict:
@@ -83,7 +84,7 @@ def search(question: str) -> dict:
 
 def read(url: str) -> dict:
     if urlsplit(url).scheme not in ("http", "https"):
-        return message([section("Send a full http or https address.")], "Send a full address.")
+        return message([section("Send a full http or https address.")], "Send a full address.", private=True)
     page = ss.extract(url)
     status = page.get("status") or "failed"
     if status != "ok":
@@ -119,11 +120,11 @@ def answer(text: str) -> dict:
     verb, _, rest = text.partition(" ")
     try:
         if not text or verb == "help":
-            return message([section(HELP)], "How to use /specstream")
+            return message([section(HELP)], "How to use /specstream", private=True)
         if verb == "read":
             return read(rest.strip())
         if verb == "list":
-            return datasets(rest.strip()) if rest.strip() else message([section(HELP)], "How to use /specstream")
+            return datasets(rest.strip()) if rest.strip() else message([section(HELP)], "How to use /specstream", private=True)
         return search(text[:2000])
     except ss.SpecStreamError as error:
         return failure(error)

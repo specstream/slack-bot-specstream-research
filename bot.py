@@ -20,13 +20,15 @@ def slash(ack, command, respond):
     text = (command.get("text") or "").strip()
     ack(response_type="ephemeral", text=f"Looking that up: {research.escape(text[:200]) or 'help'}")
     reply = research.answer(text)
-    public = bool(text) and text.split()[0] != "help"
-    respond(response_type="in_channel" if public else "ephemeral", **reply)
+    private = reply.pop("private", False)  # help and errors stay with the person who asked
+    respond(response_type="ephemeral" if private else "in_channel", **reply)
 
 
 def mention(event, say):
     question = re.sub(r"<@[A-Z0-9]+>", "", event.get("text") or "").strip()
-    say(thread_ts=event.get("thread_ts") or event.get("ts"), **research.answer(question))
+    reply = research.answer(question)
+    reply.pop("private", None)  # a mention is answered in its thread
+    say(thread_ts=event.get("thread_ts") or event.get("ts"), **reply)
 
 
 def build_app(**options) -> App:

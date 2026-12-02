@@ -145,6 +145,28 @@ class BoltTest(unittest.TestCase):
         posted = fake_api.ResponseURL.posted[-1]
         self.assertEqual(posted["response_type"], "in_channel")
         self.assertEqual(posted["text"], "August 2, 2025")
+        self.assertNotIn("private", posted)
+
+    def test_errors_and_help_stay_private(self):
+        from slack_bolt.request import BoltRequest
+
+        app = self.app()
+        for key, text in (("low-balance", "When do the AI Act GPAI rules apply?"), ("test-key", "help")):
+            os.environ["SPECSTREAM_API_KEY"] = key
+            body = urllib.parse.urlencode({
+                "command": "/specstream", "text": text, "user_id": "U1", "channel_id": "C1", "team_id": "T1",
+                "response_url": self.hook_url + "/commands/2", "trigger_id": "2",
+            })
+            stamp = str(int(time.time()))
+            signature = "v0=" + hmac.new(b"test-signing-secret", f"v0:{stamp}:{body}".encode(), hashlib.sha256).hexdigest()
+            fake_api.ResponseURL.arrived.clear()
+            app.dispatch(BoltRequest(body=body, headers={
+                "content-type": ["application/x-www-form-urlencoded"],
+                "x-slack-request-timestamp": [stamp], "x-slack-signature": [signature]}))
+            self.assertTrue(fake_api.ResponseURL.arrived.wait(10))
+            posted = fake_api.ResponseURL.posted[-1]
+            self.assertEqual(posted["response_type"], "ephemeral", text)
+            self.assertNotIn("private", posted)
 
     def test_bad_signature_is_refused(self):
         from slack_bolt.request import BoltRequest
@@ -160,6 +182,7 @@ class BoltTest(unittest.TestCase):
         said = {}
         bot.mention({"text": "<@U0BOT> When do the AI Act GPAI rules apply?", "ts": "1.2"}, lambda **kw: said.update(kw))
         self.assertEqual(said["thread_ts"], "1.2")
+        self.assertNotIn("private", said)
         self.assertEqual(said["text"], "August 2, 2025")
 
 
